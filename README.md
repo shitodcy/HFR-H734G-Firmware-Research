@@ -6,6 +6,7 @@ Hardware teardown, UART bootloader access (`JUART0` @ `57600 8N1`), full **128 M
 
 ## Table of Contents
 
+- [Installation (Pre-built Firmware Release)](#installation-pre-built-firmware-release)
 - [Overview & Hardware Recon](#overview--hardware-recon)
   - [Verified `JUART0` UART Pinout](#verified-juart0-uart-pinout)
 - [Step-by-Step Reverse Engineering & Verification](#step-by-step-reverse-engineering--verification)
@@ -19,6 +20,62 @@ Hardware teardown, UART bootloader access (`JUART0` @ `57600 8N1`), full **128 M
 - [Additional Documentation](#additional-documentation)
 - [Disclaimer & Ethics](#disclaimer--ethics)
 - [License](#license)
+
+---
+
+## Installation (Pre-built Firmware Release)
+
+You can install the modified firmware directly through the router's stock **Web UI** — no UART, no soldering, and no external flasher required.
+
+> [!NOTE]
+> **Dual-Bank Safety:** The router's `mpm` upgrader writes the uploaded image to the **inactive flash bank** (e.g., Bank 2 while running Bank 1), verifies the written MTD CRC, and only then switches the boot bank in `mtd9`. Your original firmware remains intact in the other bank as a bootloader fallback.
+
+### 1. Download the Release Package
+
+Download **`H734G_v1.0.18_lang_menu.bin`** from the [**GitHub Releases**](https://github.com/shitodcy/HFR-H734G-Firmware-Research/releases/latest) page (or from [`firmware/H734G_v1.0.18_lang_menu.bin`](firmware/H734G_v1.0.18_lang_menu.bin)):
+
+| File | Size | SHA-256 |
+| :--- | :---: | :--- |
+| `H734G_v1.0.18_lang_menu.bin` | `7,285,082` bytes (`6.95 MB`) | `63e86946ea3fe1ef27554ed89814063e0803da6d6ffc3af38a6c3ef7cca1a830` |
+
+Verify integrity (optional):
+
+```bash
+sha256sum H734G_v1.0.18_lang_menu.bin
+# Expected: 63e86946ea3fe1ef27554ed89814063e0803da6d6ffc3af38a6c3ef7cca1a830
+```
+
+### 2. Upload via Web UI (`Firmware Upgrade`)
+
+1. Log in to the router Web UI (`http://192.168.35.1/home.asp`).
+2. Navigate to **Advanced Setting → System Management → Firmware Upgrade**.
+3. Click **Browse...**, select **`H734G_v1.0.18_lang_menu.bin`**, and click **Upgrade** (`업그레이드`).
+4. Confirm the reboot prompt (**OK**). **Do not power off the router** while the progress bar is running.
+5. Wait for the reboot countdown (~60 seconds) to finish, then press **`Ctrl+Shift+R`** to hard-refresh your browser.
+6. Go to **Advanced Setting → System Management → Language Setup** and select **Korean** or **English**, then click **Save**.
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="images/webui/firmware-upgrade-select.jpg" alt="Step 1: Select firmware file in Firmware Upgrade" width="100%" /><br/>
+      <sub><b>Step 1:</b> Select <code>H734G_v1.0.18_lang_menu.bin</code> in <b>System Management &rarr; Firmware Upgrade</b></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="images/webui/firmware-upgrade-confirm.png" alt="Step 2: Confirm firmware upgrade dialog" width="85%" /><br/>
+      <sub><b>Step 2:</b> Click <b>OK</b> on the firmware upgrade &amp; reboot confirmation dialog</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="images/webui/firmware-upgrade-progress.png" alt="Step 3: Firmware flashing progress bar" width="100%" /><br/>
+      <sub><b>Step 3:</b> Wait while <code>mpm</code> writes to the inactive flash bank and verifies MTD CRC</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="images/webui/firmware-upgrade-reboot.png" alt="Step 4: Router reboot countdown" width="100%" /><br/>
+      <sub><b>Step 4:</b> Router automatically switches boot bank and restarts (~60s)</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -154,25 +211,13 @@ Three files in `/web/` were patched (see [`patches/`](patches/)):
       <sub><b>Before:</b> Sidebar under System Management ends with <code>LED off</code> &rarr; <code>Log out</code> (no language menu)</sub>
     </td>
     <td align="center" width="50%">
-      <img src="images/webui/firmware-upgrade-select.jpg" alt="Selecting custom firmware .bin in Web UI" width="100%" /><br/>
-      <sub><b>Upload:</b> Selecting <code>H734G_v1.0.18_lang_menu.bin</code> (6.95 MB) in Firmware Upgrade</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="images/webui/firmware-upgrade-progress.png" alt="Firmware upgrade progress bar" width="100%" /><br/>
-      <sub><b>Flashing:</b> <code>mpm</code> writes to inactive flash bank and verifies MTD CRC</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="images/webui/firmware-upgrade-reboot.png" alt="Router reboot countdown" width="100%" /><br/>
-      <sub><b>Reboot:</b> Active bank switched in <code>mtd9</code>; after reboot, <b>Language Setup</b> appears in System Management</sub>
+      <img src="images/webui/syslog-flash-log.jpg" alt="System and Flash Log after upgrade" width="100%" /><br/>
+      <sub><b>Flash Log Verification:</b> <code>Upgrade Start by Web</code> &rarr; <code>Upgrade Success by Web</code> &rarr; <code>Reboot by Web</code> &rarr; <code>Warm Start</code></sub>
     </td>
   </tr>
 </table>
 
-Flash log verification (`Upgrade Start by Web` → `Upgrade Success by Web` → `Reboot by Web` → `Warm Start`):
-
-![System and Flash Log](images/webui/syslog-flash-log.jpg)
+*(For step-by-step upload screenshots, see [Installation (Pre-built Firmware Release)](#installation-pre-built-firmware-release).)*
 
 ---
 
