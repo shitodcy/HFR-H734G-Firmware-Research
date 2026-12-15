@@ -1,0 +1,8 @@
+# Large raw NAND dumps & temporary build artifacts
+full_nand_128mb.bin
+nand_*.bin
+extracted/
+squashfs-root/
+*.sqfs
+__pycache__/
+*.pyc
