@@ -15,7 +15,7 @@ Hardware teardown, UART bootloader access (`JUART0` @ `57600 8N1`), full **128 M
   - [4. Bootloader (`2960`) & MPM (`2060`) Format Reverse Engineering](#4-bootloader-2960--mpm-2060-format-reverse-engineering)
   - [5. Unlocking Hidden `Language Setup` & Live Web UI Flash](#5-unlocking-hidden-language-setup--live-web-ui-flash)
 - [Scripts & Reproducible Firmware Build](#scripts--reproducible-firmware-build)
-- [Hidden Features & Security Observations](#hidden-features--security-observations)
+- [Hidden Features & Unlinked Pages](#hidden-features--unlinked-pages)
 - [Additional Documentation](#additional-documentation)
 - [Disclaimer & Ethics](#disclaimer--ethics)
 - [License](#license)
@@ -200,17 +200,16 @@ python3 scripts/build_mpm_firmware.py \
 
 ---
 
-## Hidden Features & Security Observations
+## Hidden Features & Unlinked Pages
 
-Auditing `/web/`, `/etc/profile`, `/bin/`, and `/bin/webs` uncovered additional unlinked pages and security characteristics:
+Inspecting `/web/`, `/etc/profile`, `/bin/`, and `/bin/webs` revealed several built-in pages and developer utilities that are not linked in the default navigation menu:
 
-| Observation | CWE | Severity | Technical Detail |
-| :--- | :---: | :---: | :--- |
-| **Unsigned Firmware Upgrade Images (`mpm` `"2060"`)** | `CWE-345` | **High** | `/sbin/mpmupgrade` validates only IEEE CRC32 + 16-bit Realtek checksums — no cryptographic signature verification. |
-| **Unencrypted `"2060"` Bypass & Static Obfuscated AES Key** | `CWE-798` | **Medium–High** | `mpm` accepts unencrypted `"2060"` images directly, and `"Salted__"` images use a static XOR-obfuscated passphrase compiled into `/bin/busybox`. |
-| **Client-Side Only Hiding of `admin` Menus** | `CWE-602` | **Medium** | `menu_advanced_setting.asp` hides `class="admin"` items (`telnetd.asp`, `sshd.asp`, `vlan.asp`, `easymesh.asp`, `snmp.asp`, `qos.asp`, `uhp.asp`) via jQuery when logged in as `user`. |
-| **Unlinked Internal & Diagnostic Pages** | `CWE-200` | **Info / Low** | Hidden pages present in `/web/`: `ltech@@$^.asp` (bank/bootloader info, WAN MAC, SYN PASS, Access List — access-controlled), `dumplog.asp`, `diagnosis.asp` (Ping/DNS), `saveconf.asp`, `webs_port.asp`, `webs_acl.asp`, `rfshutoff.asp`, `ddns.asp`, `dhcp_relay.asp`, `lg_oui.asp`. |
-| **Unreferenced Legacy SDK Handlers & Dev Alias** | `CWE-489` | **Info** | `/bin/webs` still registers legacy `formSysCmd`, `formDualFirmware`, `formRoute`, `formWizard`; `/etc/profile` defines developer alias `wdbg` (launches debug `webs` on port `8899`). |
+| Category | Items Found in Firmware | Notes |
+| :--- | :--- | :--- |
+| **Hidden / Unlinked Diagnostic & Config Pages** | `ltech@@$^.asp`, `dumplog.asp`, `diagnosis.asp`, `saveconf.asp`, `webs_port.asp`, `webs_acl.asp`, `ntp.asp`, `rfshutoff.asp` | Present in `/web/` with active backend handlers in `/bin/webs` (bank/bootloader info, dump logs, Ping/DNS test, config backup/restore, web port, RF shutoff). |
+| **Commented / Carrier-Specific Pages** | `lg_oui.asp`, `ddns.asp`, `dhcp_relay.asp`, `alg.asp`, `anyway.asp`, `autoupconf.asp` | `lg_oui.asp` is commented out in `menu_advanced_setting.asp`; others remain from Realtek SDK / carrier profiles. |
+| **Admin-Only Sidebar Items** | `telnetd.asp`, `sshd.asp`, `snmp.asp`, `vlan.asp`, `easymesh.asp`, `qos.asp`, `stormctrl.asp`, `uhp.asp`, `autoupgrade.asp`, `igmp.asp`, `netstat_ss.asp` | Marked with `class="admin"` / `class="admin_wan"` in `menu_advanced_setting.asp` and hidden when logged in as a regular `user`. |
+| **Developer & Factory Utilities** | `wdbg` alias (`/etc/profile`), `mp.sh`, `mp_98c.sh`, `kt_test_mode.sh`, legacy `goform` handlers (`formDualFirmware`, `formRoute`, `formSchedule`, `formWizard`) | `wdbg` copies `/web/` to `/var/tmp/web/` and launches a debug `webs` instance on port `8899`. |
 
 ---
 
