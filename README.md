@@ -325,6 +325,11 @@ Deep-dive notes in Indonesian are also available in [`docs/`](docs/):
 - [`docs/04-language-menu-mod.md`](docs/04-language-menu-mod.md)
 - [`docs/05-hidden-features.md`](docs/05-hidden-features.md)
 - [`docs/06-full-unlock-and-shell.md`](docs/06-full-unlock-and-shell.md)
+- [`docs/07-service-and-telemetry-audit.md`](docs/07-service-and-telemetry-audit.md)
+- [`docs/08-binary-and-protocol-analysis.md`](docs/08-binary-and-protocol-analysis.md)
+- [`docs/09-diagnostic-tools-cross-compile.md`](docs/09-diagnostic-tools-cross-compile.md)
+- [`docs/10-qemu-userspace-emulation.md`](docs/10-qemu-userspace-emulation.md)
+- [`docs/11-hardware-procfs-and-interfaces.md`](docs/11-hardware-procfs-and-interfaces.md)
 
 ---
 
