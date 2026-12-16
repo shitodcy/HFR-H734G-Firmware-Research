@@ -1,6 +1,6 @@
-# HFR H734G / H734GP (`RTL8954E`) — UART NAND Dump, MPM Firmware Reverse Engineering & Language Menu Mod
+# HFR H734G / H734GP (`RTL8954E`) — UART NAND Dump, MPM Firmware Reverse Engineering & Full Unlock Mod
 
-Hardware teardown, UART bootloader access (`JUART0` @ `57600 8N1`), full **128 MB NAND Flash dump** over TFTP without desoldering, reverse engineering of the dual-bank Realtek bootloader (`2960`) and proprietary **MPM (`2060`)** firmware format, and building a **Web-UI flashable firmware image** that unlocks the hidden **Language Setup (Korean / English)** menu on the **HFR, Inc. H734G / H734GP** router.
+Hardware teardown, UART bootloader access (`JUART0` @ `57600 8N1`), full **128 MB NAND Flash dump** over TFTP without desoldering, reverse engineering of the dual-bank Realtek bootloader (`2960`) and proprietary **MPM (`2060`)** firmware format, and building **Web-UI flashable firmware images** — from unlocking the hidden **Language Setup (Korean / English)** menu (`v1.0.18-lang-mod`) to a **Full Unlock + Single-Account Root Shell** build (`v1.0.18-full-unlocked`).
 
 ---
 
@@ -15,6 +15,7 @@ Hardware teardown, UART bootloader access (`JUART0` @ `57600 8N1`), full **128 M
   - [3. RootFS Extraction & Preserving All 773 Inodes](#3-rootfs-extraction--preserving-all-773-inodes)
   - [4. Bootloader (`2960`) & MPM (`2060`) Format Reverse Engineering](#4-bootloader-2960--mpm-2060-format-reverse-engineering)
   - [5. Unlocking Hidden `Language Setup` & Live Web UI Flash](#5-unlocking-hidden-language-setup--live-web-ui-flash)
+  - [6. Full Unlock & Single-Account Root Shell (`v1.0.18-full-unlocked`)](#6-full-unlock--single-account-root-shell-v1018-full-unlocked)
 - [Scripts & Reproducible Firmware Build](#scripts--reproducible-firmware-build)
 - [Hidden Features & Unlinked Pages](#hidden-features--unlinked-pages)
 - [Additional Documentation](#additional-documentation)
@@ -32,27 +33,28 @@ You can install the modified firmware directly through the router's stock **Web 
 
 ### 1. Download the Release Package
 
-Download **`H734G_v1.0.18_lang_menu.bin`** from the [**GitHub Releases**](https://github.com/shitodcy/HFR-H734G-Firmware-Research/releases/latest) page (or from [`firmware/H734G_v1.0.18_lang_menu.bin`](firmware/H734G_v1.0.18_lang_menu.bin)):
+Download the build you want from the [**GitHub Releases**](https://github.com/shitodcy/HFR-H734G-Firmware-Research/releases) page:
 
-| File | Size | SHA-256 |
-| :--- | :---: | :--- |
-| `H734G_v1.0.18_lang_menu.bin` | `7,285,082` bytes (`6.95 MB`) | `63e86946ea3fe1ef27554ed89814063e0803da6d6ffc3af38a6c3ef7cca1a830` |
+| File | Variant | Size | SHA-256 |
+| :--- | :--- | :---: | :--- |
+| **`H734G_v1.0.18_full_unlocked.bin`** *(Recommended)* | Full Web UI unlock + single-account SSH, Telnet & UART shell | `7,285,082` bytes (`6.95 MB`) | `03f204e0ac0579eafda353ede24ec62f2dfa329f735d5d4797895950aa961392` |
+| [`H734G_v1.0.18_lang_menu.bin`](firmware/H734G_v1.0.18_lang_menu.bin) | Stock UI + Language Setup (`kor`/`en`) menu only | `7,285,082` bytes (`6.95 MB`) | `63e86946ea3fe1ef27554ed89814063e0803da6d6ffc3af38a6c3ef7cca1a830` |
 
 Verify integrity (optional):
 
 ```bash
-sha256sum H734G_v1.0.18_lang_menu.bin
-# Expected: 63e86946ea3fe1ef27554ed89814063e0803da6d6ffc3af38a6c3ef7cca1a830
+sha256sum H734G_v1.0.18_full_unlocked.bin
+# Expected: 03f204e0ac0579eafda353ede24ec62f2dfa329f735d5d4797895950aa961392
 ```
 
 ### 2. Upload via Web UI (`Firmware Upgrade`)
 
 1. Log in to the router Web UI (`http://192.168.35.1/home.asp`).
 2. Navigate to **Advanced Setting → System Management → Firmware Upgrade**.
-3. Click **Browse...**, select **`H734G_v1.0.18_lang_menu.bin`**, and click **Upgrade** (`업그레이드`).
+3. Click **Browse...**, select **`H734G_v1.0.18_full_unlocked.bin`** (or `H734G_v1.0.18_lang_menu.bin`), and click **Upgrade** (`업그레이드`).
 4. Confirm the reboot prompt (**OK**). **Do not power off the router** while the progress bar is running.
 5. Wait for the reboot countdown (~60 seconds) to finish, then press **`Ctrl+Shift+R`** to hard-refresh your browser.
-6. Go to **Advanced Setting → System Management → Language Setup** and select **Korean** or **English**, then click **Save**.
+6. Go to **Advanced Setting → System Management → Language Setup** and select **Korean** or **English**, then click **Save**. *(In `full_unlocked`, all admin/hidden menus plus SSH & Telnet config pages are immediately available under your single login.)*
 
 <table>
   <tr>
@@ -219,6 +221,62 @@ Three files in `/web/` were patched (see [`patches/`](patches/)):
 
 *(For step-by-step upload screenshots, see [Installation (Pre-built Firmware Release)](#installation-pre-built-firmware-release).)*
 
+### 6. Full Unlock & Single-Account Root Shell (`v1.0.18-full-unlocked`)
+
+The `H734G_v1.0.18_full_unlocked.bin` build expands the initial language mod so that **every vendor-hidden Web UI menu, unlinked page, per-page option, and interactive root shell (SSH, Telnet, and Serial UART)** is accessible using **one username (`admin`) and one password** (your existing Web UI password, or per-device default `%02X%02X%02X_admin` derived from the last 3 MAC bytes).
+
+#### What Was Unlocked
+
+| Layer | Unlocked Items | Technical Implementation |
+| :--- | :--- | :--- |
+| **Web UI Backend (`/bin/webs`)** | Access to all 25 restricted URLs (`/ltech@@$^.asp`, `/telnetd.asp`, `/sshd.asp`, `/vlan.asp`, `/qos*.asp`, `/snmp.asp`, `/webs_port.asp`, `/webs_acl.asp`, `/ntp.asp`, `/rfshutoff.asp`, `/uhp.asp`, `/autoupgrade.asp`, `/wl*_wmm.asp`, `/stormctrl.asp`, `/port_restrict.asp`, `/wlredirection.asp`, `/menu_*.asp`, `/code.asp`), LAN port `80` access to `/igmp.asp` & `/netstat_ss.asp`, and saving `smartreset.asp` | Patched `/bin/webs`: `0x0040bdd0` (`beqz` → `b 0x40c0b4` in `websSecurityHandler` after session cookie check), `0x0041223c` (`beqz` → `b 0x41224c` setting internal role `"admin"`), and `0x004903dc` (`bnez` → `nop` in `formSmartReset`). |
+| **Web UI Admin & Hidden Menus** | All 15 `class="admin"` / `class="admin_wan"` sidebar entries + `lg_oui.asp` (uncommented) + 30+ standalone unlinked pages (`ltech@@$^.asp`, `select_language.asp`, `saveconf.asp`, `ntp.asp`, `webs_port.asp`, `webs_acl.asp`, `diagnosis.asp`, `dumplog.asp`, `rfshutoff.asp`, `autoup.asp`, `autoupconf.asp`, `ddns.asp`, `dhcp_relay.asp`, `alg.asp`, `ipfilter.asp`, `portfilter.asp`, `ip_qos.asp`, `aclqos.asp`, `1pqos.asp`, `1pmark.asp`, `dscpqos.asp`, `dscpmark.asp`, `anyway.asp`, `igmppopup.asp`, `sta_info_kt.asp`, `wlbandmode.asp`, `wladvanced.asp`, `wlbasic.asp`, `wlsecurity2g.asp`, `wlsecurity5g.asp`, `wlsecurity_all.asp`, `wlsurvey.asp`) | Updated `menu_advanced_setting.asp` and `menu_advanced_setting_default.asp` so `MIB_USER_NAME` resolves to `"admin"` and all menu groups remain visible. |
+| **Per-Page Hidden Controls (11 `.asp` pages + `top_menu.asp`)** | Hidden `#admin` / `#admin_only` / `#option_82` / `dhcpd_opt225_enabled` / MSSID `rate`/`wmm`/`access`/`rssi` / `vow_tr` / `ho_list` / `sr_*` panels | Updated client-side role checks in `top_menu.asp`, `tcpiplan.asp`, `tcpipwan.asp`, `wlbasic2g.asp`, `wlbasic5g.asp`, `wlmultipleap2g.asp`, `wlmultipleap5g.asp`, `wl1_handover.asp`, `easymesh.asp`, `vow.asp`, `autoreset.asp`, and `smartreset.asp`. |
+| **SSH (`dropbear` on port `3022`)** | Interactive root shell (`uid=0`) using `admin` + Web UI password | Patched vendor-customized `dropbear_2014.63` (`0x004207f0` bypassed `/etc/passwd` and queried APMIB `0x3cf5`/`0x3cf6`): `0x00420844` (`0x3cf5` `SSH_NAME` → `0xb6` `USER_NAME`) and `0x00420858` (`0x3cf6` `SSH_PASSWORD` → `0xb7` `USER_PASSWORD`). |
+| **Telnet (`telnetd` on port `3023`)** | Interactive root shell (`uid=0`) using `admin` + Web UI password | Updated `/bin/passwd.sh` to read `USER_NAME`/`USER_PASSWORD` from APMIB (`flash get`), create UID `0` `/bin/sh` entry, and lock `root` (`!`); `/bin/telnetd.sh` invokes `/bin/passwd.sh` on start. |
+| **Serial UART (`JUART0` @ `57600 8N1`)** | Interactive root shell (`uid=0`) replacing `Welcome to H734GP` lock | Replaced `ttyS0::sysinit:/bin/dummysh` with `ttyS0::askfirst:/bin/login` in `/etc/inittab`. |
+
+#### Connecting to SSH, Telnet, and UART
+
+1. In the Web UI, enable **System Management → SSH Config** and/or **Telnet Config**, then click **Save & Apply** *(factory APMIB ports are `3022` for SSH and `3023` for Telnet, as the port `<input>` rows in `sshd.asp`/`telnetd.asp` are commented out by the vendor)*.
+2. Because `dropbear_2014.63` only parses the first `20` (`0x14` at `0x0040ebbc`) host key algorithms in client proposals, pass `HostKeyAlgorithms=ssh-rsa` (with `=`, not `+`) on modern OpenSSH clients:
+
+```bash
+# SSH (port 3022)
+ssh -o HostKeyAlgorithms=ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa -p 3022 admin@192.168.35.1
+
+# Telnet (port 3023)
+telnet 192.168.35.1 3023
+
+# Serial UART (57600 8N1, press Enter after boot)
+sudo picocom -b 57600 /dev/ttyUSB0
+```
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="images/webui/ssh-config-enabled.png" alt="Unlocked SSH Config in Web UI" width="100%" /><br/>
+      <sub><b>Web UI:</b> Unlocked <b>SSH Config</b> (<code>sshd.asp</code>, port <code>3022</code>)</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="images/webui/telnet-config-enabled.png" alt="Unlocked Telnet Config in Web UI" width="100%" /><br/>
+      <sub><b>Web UI:</b> Unlocked <b>Telnet Config</b> (<code>telnetd.asp</code>, port <code>3023</code>)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="images/shell/telnet-neofetch.jpg" alt="Telnet login as admin on H734GP" width="100%" /><br/>
+      <sub><b>Telnet (<code>3023</code>):</b> Logged in as <code>admin</code> (UID <code>0</code>) running standalone MIPS <code>/data/neofetch</code></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="images/shell/uart-neofetch.jpg" alt="Serial UART login as admin at 57600 baud" width="100%" /><br/>
+      <sub><b>UART (<code>57600 8N1</code>):</b> Interactive <code>/bin/login</code> shell as <code>admin</code> on <code>RTL8954E</code></sub>
+    </td>
+  </tr>
+</table>
+
+> **Note:** Full technical details are documented in [`docs/06-full-unlock-and-shell.md`](docs/06-full-unlock-and-shell.md). If you change the Web UI password via **Change Password** (`password.asp`), reboot (or re-apply Telnet) so `/etc/passwd` refreshes for Telnet & UART; SSH (`dropbear`) reads `MIB_USER_PASSWORD` directly.
+
 ---
 
 ## Scripts & Reproducible Firmware Build
@@ -266,6 +324,7 @@ Deep-dive notes in Indonesian are also available in [`docs/`](docs/):
 - [`docs/03-firmware-analysis.md`](docs/03-firmware-analysis.md)
 - [`docs/04-language-menu-mod.md`](docs/04-language-menu-mod.md)
 - [`docs/05-hidden-features.md`](docs/05-hidden-features.md)
+- [`docs/06-full-unlock-and-shell.md`](docs/06-full-unlock-and-shell.md)
 
 ---
 
