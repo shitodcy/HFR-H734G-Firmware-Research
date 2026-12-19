@@ -39,6 +39,7 @@ Download the build you want from the [**GitHub Releases**](https://github.com/sh
 | :--- | :--- | :---: | :--- |
 | **`H734G_v1.0.18_full_unlocked.bin`** *(Recommended)* | Full Web UI unlock + single-account SSH, Telnet & UART shell | `7,285,082` bytes (`6.95 MB`) | `03f204e0ac0579eafda353ede24ec62f2dfa329f735d5d4797895950aa961392` |
 | [`H734G_v1.0.18_lang_menu.bin`](firmware/H734G_v1.0.18_lang_menu.bin) | Stock UI + Language Setup (`kor`/`en`) menu only | `7,285,082` bytes (`6.95 MB`) | `63e86946ea3fe1ef27554ed89814063e0803da6d6ffc3af38a6c3ef7cca1a830` |
+| [`H734G_v1.0.18_stock_original.bin`](firmware/H734G_v1.0.18_stock_original.bin) | Unmodified stock `v1.0.18` firmware (for restoring stock via Web UI) | `7,272,794` bytes (`6.94 MB`) | `f91157543a760ae91e8e06f58bc02885ce05f8150afef686bbac206e003637bd` |
 
 Verify integrity (optional):
 
